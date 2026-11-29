@@ -587,17 +587,17 @@
     },
     {
       "date": "2026-11-29",
-      "price": 59494.7,
-      "cheap": "around fair value",
-      "cycle_buy": 0,
-      "cycle_total": 0,
-      "bottom_n": 1,
+      "price": 58677.5,
+      "cheap": "cheap",
+      "cycle_buy": 4,
+      "cycle_total": 6,
+      "bottom_n": 7,
       "bottom_total": 16,
       "stocks_n": 0,
       "stocks_total": 10,
-      "qqq_tier": "DATA_GAP",
-      "semis_tier": null,
-      "plan": "WAITING",
+      "qqq_tier": "CAUTION",
+      "semis_tier": "BREAKDOWN",
+      "plan": "GETTING READY",
       "regime": "RISK_ON"
     }
   ]
