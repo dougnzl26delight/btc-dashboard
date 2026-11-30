@@ -1,14 +1,14 @@
 {
-  "generated_local": "2026-11-30T19:27:50.165949+13:00",
+  "generated_local": "2026-11-30T20:45:33.506218+13:00",
   "date": "2026-11-30",
   "date_friendly": "Mon 30 Nov 2026",
   "summary": "2 things changed in the last 24 hours.",
   "lines": [
-    "\u20bf Bitcoin was roughly flat over the last 24 hours, around **$60,031**.",
+    "\u20bf Bitcoin **fell 0.7%** in the last 24 hours, to **$59,569**.",
     "\ud83d\udfe2 1 bottom signal switched off \u2014 the bottom checklist is now **6/16** (was 7).",
     "\ud83d\udcc9 Stocks look **more stretched**: 2/10 'toppy' signs now (was 0)."
   ],
-  "btc_24h_pct": 0.1282650031690963,
+  "btc_24h_pct": -0.6765186643093037,
   "first": false,
   "plan": "GETTING READY"
 }
