@@ -1,12 +1,13 @@
 {
-  "generated_local": "2026-12-03T06:01:02.013542+13:00",
+  "generated_local": "2026-12-03T07:43:05.198281+13:00",
   "date": "2026-12-03",
   "date_friendly": "Thu 03 Dec 2026",
-  "summary": "A quiet 24 hours \u2014 the key signals held steady.",
+  "summary": "1 thing changed in the last 24 hours.",
   "lines": [
-    "\u20bf Bitcoin was roughly flat over the last 24 hours, around **$59,619**."
+    "\u20bf Bitcoin **fell 0.3%** in the last 24 hours, to **$59,446**.",
+    "\ud83d\udcc9 Stocks look **calmer**: 1/10 'toppy' signs now (was 2)."
   ],
-  "btc_24h_pct": -0.0298475928251752,
+  "btc_24h_pct": -0.3402290215858462,
   "first": false,
   "plan": "GETTING READY"
 }
