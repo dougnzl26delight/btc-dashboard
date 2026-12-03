@@ -512,7 +512,7 @@ if _live_prices:
                 "Age (s)": f"{age:.1f}" if age is not None else "n/a",
             })
         st.dataframe(pd.DataFrame(rt_rows), use_container_width=True, hide_index=True, height=380)
-        st.caption("Source: Binance WebSocket bookTicker streams. Updated by `realtime_monitor.py` background service.")
+        st.caption("Source: Binance WebSocket 100ms top-of-book (depth5) streams. Updated by `realtime_monitor.py` background service.")
 else:
     st.warning("Real-time price feed not running. Start: `schtasks /Run /TN Crypto_realtime_monitor`")
 

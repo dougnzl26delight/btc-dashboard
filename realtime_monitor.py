@@ -66,10 +66,17 @@ RT_LOCK_TTL_SEC = 300  # locks expire after 5 min
 # every tick (~74/s on BTC) — thousands of duplicate broker calls per exit.
 RT_EXEC_COOLDOWN_SEC = POSITION_RELOAD_SEC
 
+# A FAILED exit (e.g. the sleeve's paper account doesn't hold the qty its state
+# file claims) failed identically every 60s forever, and each attempt builds a
+# fresh ccxt client + load_markets (~4,750 markets): an 8s CPU burst per minute,
+# ~9% of a core, stalling tick dispatch. Back off 60s -> 120 -> 240 -> ... cap.
+RT_EXEC_MAX_BACKOFF_SEC = 900
+
 # Sliding flash-crash windows per pair — see _FlashWindow
 _flash_windows: dict[str, "_FlashWindow"] = {}
 _last_alert_ts: dict[str, float] = {}
-_exec_cooldown: dict[tuple, float] = {}   # (sleeve, pair) -> last attempt ts
+_exec_cooldown: dict[tuple, float] = {}   # (sleeve, pair) -> next attempt allowed ts
+_exec_failures: dict[tuple, int] = {}     # (sleeve, pair) -> consecutive failed exits
 _positions: dict[str, dict] = {}      # pair -> position dict
 _state_lock = threading.Lock()
 
@@ -284,12 +291,12 @@ def _check_position_exits(pair: str, bid: float, ask: float, ts: float):
                 now = time.time()
                 # Re-fire guard. The old code throttled only the ALERT and then
                 # ran the broker call unconditionally on every tick.
-                if now - _exec_cooldown.get(key, 0.0) < RT_EXEC_COOLDOWN_SEC:
+                if now < _exec_cooldown.get(key, 0.0):
                     continue
                 # The cron sleeve may already be closing this pair.
                 if rt_locks.is_active(sleeve, pair):
                     continue
-                _exec_cooldown[key] = now
+                _exec_cooldown[key] = now + RT_EXEC_COOLDOWN_SEC
 
                 _alert_throttled(f"exit_{sleeve}_{pair}",
                                  f"REAL-TIME EXIT TRIGGER: {sleeve} {pair} {side}, {exit_reason}",
@@ -325,7 +332,12 @@ def _check_position_exits(pair: str, bid: float, ask: float, ts: float):
                         # Drop it from the live set immediately; the 60s reload
                         # confirms from the state file.
                         closed.append(pos)
+                        _exec_failures.pop(key, None)
                     except Exception as e:
+                        fails = _exec_failures.get(key, 0) + 1
+                        _exec_failures[key] = fails
+                        _exec_cooldown[key] = now + min(
+                            RT_EXEC_COOLDOWN_SEC * 2 ** (fails - 1), RT_EXEC_MAX_BACKOFF_SEC)
                         # If RT exec fails, fall back to hint-file pattern
                         _alert_throttled(f"rt_exec_fail_{pair}",
                                          f"RT exec failed for {sleeve} {pair}: {e}. Falling back to hint file.",
@@ -361,10 +373,11 @@ def _position_reload_loop():
                 _positions.update(new_positions)
             # Drop expired locks so a crashed executor can never wedge a pair.
             rt_locks.sweep()
-            # Forget cooldowns for pairs that are no longer open.
+            # Forget cooldowns/backoff for exits that are long past due.
             cutoff = time.time() - RT_EXEC_COOLDOWN_SEC
             for k in [k for k, t in _exec_cooldown.items() if t < cutoff]:
                 _exec_cooldown.pop(k, None)
+                _exec_failures.pop(k, None)
         except Exception as e:
             try:
                 from ops.alerts import alert

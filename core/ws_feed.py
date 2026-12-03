@@ -1,8 +1,17 @@
 """Binance public WebSocket price feed with auto-reconnect + state cache.
 
-Connects to wss://stream.binance.com:9443/stream and subscribes to bookTicker
-streams for the trading universe. Maintains an in-memory cache of latest
-best-bid/best-ask per pair, refreshed ~10x/second.
+Connects to wss://stream.binance.com:9443/stream and subscribes to 100ms
+top-of-book snapshot streams (depth5@100ms) for the trading universe.
+Maintains an in-memory cache of latest best-bid/best-ask per pair, refreshed
+~10x/second.
+
+2026-12-03: switched from @bookTicker. bookTicker pushes on EVERY best-quote
+change (~1,100-1,700 msgs/s across 13 pairs, ~74/s on BTC alone), and each one
+was parsed, queued and dispatched to the stop-loss listener. That kept
+realtime_monitor at 35-50% of a CPU core around the clock and overflowed the
+10k event queue (32,870 dropped ticks) whenever a listener stalled. The 100ms
+snapshot is ~93 msgs/s total — the "~10x/second" this module always claimed.
+Stops/flash-crash checks now see prices at 100ms resolution.
 
 Persists the live cache to .live_prices.json every second so other processes
 (e.g. dashboard) can read prices without their own WebSocket connection.
@@ -53,13 +62,16 @@ EVENT_QUEUE_MAX = 10_000        # backpressure bound; oldest ticks dropped first
 WS_LOG_MAX_BYTES = 2_000_000    # rotate at ~2MB (log was unbounded)
 
 
+STREAM_SUFFIX = "@depth5@100ms"
+
+
 def _pair_to_stream(pair: str) -> str:
-    """BTC/USDT -> btcusdt@bookTicker"""
-    return pair.replace("/", "").lower() + "@bookTicker"
+    """BTC/USDT -> btcusdt@depth5@100ms"""
+    return pair.replace("/", "").lower() + STREAM_SUFFIX
 
 
 def _stream_to_pair(stream: str) -> str:
-    """btcusdt@bookTicker -> BTC/USDT"""
+    """btcusdt@depth5@100ms -> BTC/USDT"""
     sym = stream.split("@")[0]
     base = sym[:-4].upper()  # remove "usdt"
     return f"{base}/USDT"
@@ -218,11 +230,16 @@ class BinanceFeed:
             msg = json.loads(message)
             stream = msg.get("stream", "")
             payload = msg.get("data") or msg
-            if "@bookTicker" not in stream:
+            if not stream.endswith(STREAM_SUFFIX):
                 return
             pair = _stream_to_pair(stream)
-            bid = float(payload.get("b") or 0)
-            ask = float(payload.get("a") or 0)
+            # Partial depth: {"bids": [[price, qty], ...], "asks": [...]}, best first.
+            bids = payload.get("bids") or ()
+            asks = payload.get("asks") or ()
+            if not bids or not asks:
+                return
+            bid = float(bids[0][0])
+            ask = float(asks[0][0])
             if bid > 0 and ask > 0:
                 self.cache.update(pair, bid, ask)
         except Exception as e:
