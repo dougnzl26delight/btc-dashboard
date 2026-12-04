@@ -1,13 +1,13 @@
 {
-  "generated_local": "2026-12-04T19:04:03.520735+13:00",
+  "generated_local": "2026-12-04T19:53:57.330664+13:00",
   "date": "2026-12-04",
   "date_friendly": "Fri 04 Dec 2026",
   "summary": "1 thing changed in the last 24 hours.",
   "lines": [
-    "\u20bf Bitcoin **fell 2.2%** in the last 24 hours, to **$51,657**.",
-    "\ud83d\udfe2 2 bottom signals fired \u2014 the bottom checklist is now **10/16** (was 8)."
+    "\u20bf Bitcoin **fell 2.3%** in the last 24 hours, to **$51,543**.",
+    "\ud83d\udfe2 1 bottom signal fired \u2014 the bottom checklist is now **9/16** (was 8)."
   ],
-  "btc_24h_pct": -2.1785154480512956,
+  "btc_24h_pct": -2.2802957504354566,
   "first": false,
   "plan": "TIME TO ACT"
 }
