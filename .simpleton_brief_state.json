@@ -587,11 +587,11 @@
     },
     {
       "date": "2026-12-06",
-      "price": 42725.8,
+      "price": 42460.2,
       "cheap": "cheap",
       "cycle_buy": 7,
       "cycle_total": 7,
-      "bottom_n": 10,
+      "bottom_n": 11,
       "bottom_total": 16,
       "stocks_n": 2,
       "stocks_total": 10,
