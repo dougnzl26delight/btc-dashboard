@@ -24,6 +24,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 HORIZON_DAYS = 30          # multi-week timeframe — matches how these analysts call
 WIN_THRESHOLD = 0.01       # |move| < 1% over the horizon = "flat", not scored
+CAPTURE_STALE_DAYS = 14    # no auto-captured call for longer than this = feed presumed dead
 
 _BEAR = ("bearish", "bear ", "below", "breakdown", "lower high", "gap below",
          "lookout below", "sell signal", "engulfing", "not in", "downside",
@@ -229,6 +230,24 @@ def _aggregate(calls: list, horizon: int = HORIZON_DAYS) -> dict:
         if avg_win is not None and avg_loss is not None:
             expectancy = round(ah * avg_win - (1 - ah) * avg_loss, 2)
 
+    # Capture freshness. The capture step silently gets [] when the tweet feed is
+    # dead, and the log is still re-saved daily, so the scorecard LOOKED alive
+    # while capturing nothing (Olson: last call 2026-07-01, found 2026-12-06).
+    # Surface it so a frozen record can't pass as a live one.
+    auto_dates = [c.get("date") for c in calls if c.get("source") == "auto" and c.get("date")]
+    last_call = max(auto_dates) if auto_dates else None
+    stale_days = None
+    if last_call:
+        try:
+            stale_days = (datetime.now(timezone.utc).date()
+                          - datetime.strptime(last_call, "%Y-%m-%d").date()).days
+        except Exception:
+            stale_days = None
+    verdict = _verdict(n_total, hit, expectancy)
+    if stale_days is None or stale_days > CAPTURE_STALE_DAYS:
+        since = f"since {last_call} ({stale_days}d)" if last_call else "ever"
+        verdict = f"CAPTURE STALE — no new calls captured {since}; record frozen. " + verdict
+
     return {
         "n_logged": len(calls),
         "n_scored": n_total,
@@ -241,7 +260,9 @@ def _aggregate(calls: list, horizon: int = HORIZON_DAYS) -> dict:
         "expectancy_pct": expectancy,
         "calls": sorted(calls, key=lambda c: c.get("date", ""), reverse=True),
         "horizon_days": horizon,
-        "verdict": _verdict(n_total, hit, expectancy),
+        "verdict": verdict,
+        "last_call_date": last_call,
+        "capture_stale_days": stale_days,
         "ts": now_str(),
     }
 
