@@ -140,6 +140,57 @@ def _render_cycle_timing(ctt) -> None:
         f"a pattern, not a law. As of {ctt.get('asof')}."))
 
 
+def _render_cycle_indicators(cit) -> None:
+    """The cycle indicator tables (core/cycle_indicator_table.py, schema 1): every classic
+    top indicator at each past top, and every bottom pattern at each past low vs this
+    cycle's low and today. Shared by the Today and Research tabs so they can't drift."""
+    if (not isinstance(cit, dict) or cit.get("schema") != 1
+            or not (cit.get("tops") or {}).get("rows") or not (cit.get("bottoms") or {}).get("groups")):
+        st.caption("Cycle indicator tables — updating; they appear after the next data refresh.")
+        return
+    _icon = {"holds": "✅", "not_yet": "⏳", "broken": "❌"}
+
+    def _c(x):
+        return "—" if x in (None, "") else str(x)
+
+    _t = cit["tops"]
+    _cols = _t.get("columns") or []
+    _rows = ["| Top indicator | " + " | ".join(_cols) + f" | Fired in {str(_cols[-1])[:4]}? |",
+             "|---|" + "---|" * (len(_cols) + 1)]
+    for _r in _t["rows"]:
+        _rows.append(f"| {_c(_r.get('label'))} | " + " | ".join(_c(x) for x in _r.get("cells") or [])
+                     + f" | {_icon.get(_r.get('status'), '')} {_c(_r.get('verdict'))} |")
+    st.markdown("**Tops: did the classic sell signals fire?** Tops on "
+                + ", ".join(_c(d) for d in _t.get("col_dates") or []) + ".\n\n"
+                + _md_dollars("\n".join(_rows)))
+
+    _b = cit["bottoms"]
+    _bc = _b.get("columns") or []
+    _bd = _b.get("col_dates") or []
+    _hdr = [f"{c} ({d})" if d else c for c, d in zip(_bc, _bd + [""] * (len(_bc) - len(_bd)))]
+    _rows = ["| Bottom pattern | " + " | ".join(_hdr) + " | Still holds? |",
+             "|---|" + "---|" * (len(_bc) + 1)]
+    for _g in _b["groups"]:
+        _rows.append(f"| **{_c(_g.get('title'))}** |" + " |" * (len(_bc) + 1))
+        for _r in _g.get("rows") or []:
+            _rows.append(f"| {_c(_r.get('label'))} | " + " | ".join(_c(x) for x in _r.get("cells") or [])
+                         + f" | {_icon.get(_r.get('status'), '')} {_c(_r.get('verdict'))} |")
+    st.markdown("**Bottoms: is this cycle doing what past lows did?**\n\n" + _md_dollars("\n".join(_rows)))
+    if cit.get("notes"):
+        st.markdown(_md_dollars("\n".join(f"- {_n}" for _n in cit["notes"])))
+    st.caption(_md_dollars(
+        "✅ holds or fired · ⏳ not yet · ❌ did not. Indicator values: CoinMetrics daily data "
+        "(free, back to 2010); miner stress from blockchain.info hash rate, 7-day average. Tops "
+        "and lows are the same daily-close dates as the cycle timing table, which covers the "
+        "timing patterns (days top to low, halving to low). Top peaks are taken over each whole "
+        "bull market (previous low to the top), so a peak can come before the halving. Puell "
+        "here counts new-coin issuance only, as the scorecards do; the Charts-tab peak table and "
+        "Puell chart include fees, so their peaks run higher. Three earlier cycles is a small "
+        f"sample — a pattern, not a law. Data through {cit.get('data_through')}"
+        + ("" if cit.get("hash_ok", True) else "; hash-rate data unavailable this refresh")
+        + "."))
+
+
 REPO_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO_ROOT))
 
@@ -3604,6 +3655,12 @@ with tab_research:   # <- 2026-07-04 restructure
     except Exception as _e:
         st.caption(f"Cycle-timing table — unavailable ({type(_e).__name__}: {_e})")
 
+    try:
+        st.markdown("**🧭 Cycle indicators — every past top and low vs now**")
+        _render_cycle_indicators(get_cached("cycle_indicator_table"))
+    except Exception as _e:
+        st.caption(f"Cycle-indicator tables — unavailable ({type(_e).__name__}: {_e})")
+
 
     # ═══════════════════════════════════════════════════════════════════
     # 🆕 LIQUIDATION HEATMAP — Coinglass embed (free)
@@ -6252,6 +6309,14 @@ with tab_simple:
             _render_cycle_timing(_sg("cycle_timing_table"))
     except Exception as _cte:
         st.caption(f"Cycle timing table — unavailable ({type(_cte).__name__})")
+
+    # === Cycle indicator tables (Dave 2026-12-07: "add the indicator tables to the
+    # dashboard") — same panel as the Research tab, via _render_cycle_indicators. ===
+    try:
+        with st.expander("🧭 Cycle indicators — every past top and low vs now", expanded=True):
+            _render_cycle_indicators(_sg("cycle_indicator_table"))
+    except Exception as _cie:
+        st.caption(f"Cycle indicator tables — unavailable ({type(_cie).__name__})")
 
     st.divider()
 

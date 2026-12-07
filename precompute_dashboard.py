@@ -187,6 +187,14 @@ def _panels() -> dict:
         return cycle_timing_table()
     _safe("cycle_timing_table", _cycle_timing)
 
+    # PB3: Cross-cycle INDICATOR tables (Dave 2026-12-07) - every classic top indicator
+    # at each past top, every bottom pattern at each past low vs now. Uses the timing
+    # table's top/low dates (shared helper), so the two panels always agree.
+    def _cycle_indicators():
+        from core.cycle_indicator_table import cycle_indicator_table
+        return cycle_indicator_table()
+    _safe("cycle_indicator_table", _cycle_indicators)
+
     # F1: Free-tier proxies for paid metrics (HODL Waves, Reserve Risk, CVDD, etc.)
     def _proxies():
         from core.btc_advanced_proxies import all_proxies

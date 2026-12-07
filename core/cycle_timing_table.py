@@ -82,6 +82,19 @@ def _next_halving_estimate() -> tuple[date, str]:
                      f"after the last halving")
 
 
+def c5_top_and_low(closes) -> tuple[str, float, str, float]:
+    """This cycle's top (highest daily close within 700 days of the halving; every cycle
+    topped within about 550) and the lowest close since. Shared with
+    core.cycle_indicator_table so the two panels always name the same top and low."""
+    top_end = (date.fromisoformat(C5_HALVING) + timedelta(days=700)).isoformat()
+    win = [(d, c) for d, c in closes if C5_HALVING <= d <= top_end]
+    if not win:
+        raise RuntimeError("no cycle-5 daily closes")
+    td, tp = max(win, key=lambda x: x[1])
+    bd, bp = min(((d, c) for d, c in closes if d >= td), key=lambda x: x[1])
+    return td, tp, bd, bp
+
+
 def cycle_timing_table() -> dict:
     today = datetime.now(timezone.utc).date()
     rows, h2p, p2b, h2b, b2nh, dd = [], [], [], [], [], []
@@ -98,12 +111,7 @@ def cycle_timing_table() -> dict:
     from core.bottom_status import _daily_closes
     closes, _filled = _daily_closes()
     h0 = date.fromisoformat(C5_HALVING)
-    top_end = (h0 + timedelta(days=700)).isoformat()    # every cycle topped within ~550d
-    win = [(d, c) for d, c in closes if C5_HALVING <= d <= top_end]
-    if not win:
-        raise RuntimeError("no cycle-5 daily closes")
-    td, tp = max(win, key=lambda x: x[1])
-    bd, bp = min(((d, c) for d, c in closes if d >= td), key=lambda x: x[1])
+    td, tp, bd, bp = c5_top_and_low(closes)
     last_d, last_c = closes[-1]
     try:
         from core import data

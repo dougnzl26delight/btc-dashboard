@@ -29,6 +29,9 @@ _TRACKED_KEYS = [
     "rotation", "etf_regime", "glassnode_proxies", "free_proxies",
     "bottom_signals", "state_of_btc", "guru_intelligence", "pattern_zones",
     "olson", "ohlcv_90d",
+    # cycle panels (2026-12-07): bottom_status / timing / past-bottoms were never
+    # tracked, so a silent failure would have frozen them with no flag.
+    "bottom_status", "cycle_timing_table", "past_bottoms", "cycle_indicator_table",
 ]
 
 # Per-key freshness budget (hours). Beyond this = STALE. Slow/low-cadence feeds
