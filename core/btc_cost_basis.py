@@ -125,11 +125,11 @@ def sth_cost_basis() -> Optional[dict]:
 def realized_cap_drawdown_depth() -> Optional[dict]:
     """Realized Cap drawdown depth with historical bottom band markers.
 
-    This is THE bottom indicator per Glassnode top-1% analysts.
-    Historical bottoms:
-        Cycle 3 bottom (Dec 2018): RCap drawdown -25%
-        Cycle 4 bottom (Nov 2022): RCap drawdown -22%
-        Cycle 5 bottom (projected): would need -15% to -25%
+    2026-12-07: the old docstring said Dec-2018 -25% and Nov-2022 -22%. On THIS
+    function's own method (CoinMetrics, 365-day rolling max) the lows read
+    -9.6% (14 Jan 2015), -12.5% (15 Dec 2018), -16.8% (21 Nov 2022); the deepest
+    readings came months AFTER each low (-13.9% Aug 2015, -16.7% Mar 2019,
+    -19.0% Jan 2023). A confirmation gauge, not a timer. Bands below unchanged.
 
     Returns the depth + position relative to historical band.
     """
@@ -151,8 +151,8 @@ def realized_cap_drawdown_depth() -> Optional[dict]:
             "alert_zone":          (-5, "Initial bear confirmation"),
             "bear_confirmed":      (-10, "Bear market in progress"),
             "bottom_zone_early":   (-15, "Bottom zone — early"),
-            "bottom_zone_mid":     (-20, "Bottom zone — mid (cycle 4 analog)"),
-            "bottom_zone_deep":    (-25, "Bottom zone — deep (cycle 3 analog)"),
+            "bottom_zone_mid":     (-20, "Bottom zone — mid"),
+            "bottom_zone_deep":    (-25, "Bottom zone — deep"),
             "generational":        (-30, "Generational opportunity"),
         }
 
@@ -182,7 +182,7 @@ def realized_cap_drawdown_depth() -> Optional[dict]:
             "target_deep": -25,
             "source": "coinmetrics_derived(CapMrktCurUSD/CapMVRVCur)",
             "note": (f"RCap drawdown {current_dd:+.1f}%. "
-                      f"Need -15% to -25% for historical bottom band. "
+                      f"Past lows: -9.6% (2015), -12.5% (2018), -16.8% (2022). "
                       f"Depth-to-bottom-zone: {depth_pct:.0f}%."),
         }
     except Exception as e:

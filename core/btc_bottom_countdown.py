@@ -128,7 +128,7 @@ Days to pattern bottom:    {days_to_bottom}
 Bottom scorecard:          {sc['n_met']}/{sc['n_total']} hard criteria met
 Scorecard verdict:         {sc['verdict']}
 
-Realized Cap drawdown:     {rcd_dd}%  (need -15% min for bottom zone)
+Realized Cap drawdown:     {rcd_dd}%  (past lows: -10% to -17%)
 LTH cost basis (support):  ${lth_cb}
 STH cost basis:            ${sth_cb}
 Probability EV bottom:     ${ev_bottom}

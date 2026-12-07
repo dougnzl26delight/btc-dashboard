@@ -338,10 +338,10 @@ def generate_weekly_report(state: Optional[dict] = None) -> str:
             lines.append(f"  STH regime hint: {sth['regime_hint']}")
         if rcd and not rcd.get("error"):
             lines.append("")
-            lines.append("  REALIZED CAP DRAWDOWN — THE bottom indicator:")
+            lines.append("  REALIZED CAP DRAWDOWN (confirms more than it times):")
             lines.append(f"    Current: {rcd['current_drawdown_pct']:+.1f}%")
             lines.append(f"    Depth progress to bottom zone: {rcd['depth_progress_pct']:.0f}%")
-            lines.append(f"    Historical bottom targets: -15% entry / -20% mid / -25% deep")
+            lines.append(f"    At past lows: -9.6% (2015), -12.5% (2018), -16.8% (2022)")
             if not rcd["bands_passed"]:
                 lines.append(f"    Bands passed: NONE — cost basis NOT yet capitulated")
         if pdb and not pdb.get("error"):

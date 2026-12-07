@@ -1967,7 +1967,7 @@ with _today_hero:   # hero banner (verdict + cycle) - renders FIRST on Today
             f"{_bot_line}"
             f"Scorecard <b style='color:#ccc;'>{sc['n_met']}/{sc['n_total']}</b>. "
             f"Realized Cap drawdown <b style='color:#ccc;'>{rcd_str}</b> "
-            f"(need -15% min). "
+            f"(past lows: -10% to -17%). "
             f"BTC <b style='color:#ccc;'>${btc_price:,.0f}</b> ({pct_from_ath:+.0f}% from ATH)."
             f"</div></div>",
             unsafe_allow_html=True,
@@ -5932,7 +5932,8 @@ with tab_playbook:   # <- 2026-07-04 review fix: the deploy trigger IS execution
     with _ov[1]:
         st.markdown("<div class='section-header'>Realized Cap drawdown</div>",
                      unsafe_allow_html=True)
-        st.caption("THE bottom indicator. Need -15% min for historical band.")
+        st.caption("At past lows: -9.6% (2015), -12.5% (2018), -16.8% (2022). It kept falling for months "
+                   "after each low, so it confirms a bottom more than it times one.")
         if rcd and not rcd.get("error"):
             current_dd = rcd["current_drawdown_pct"]
             _tf = go.Figure()
