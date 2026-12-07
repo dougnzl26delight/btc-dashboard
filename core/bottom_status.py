@@ -20,7 +20,8 @@ that low again before the next ATH. Zero failures at every threshold tried
 n=4 earlier bears: strong history, not a guarantee.
 
 2026-12-07 - FIRST FAILURE: it fired on 3 Sep 2026 (close $81,272, 30-Jun low
-$58,559, drawdown -53.6%) and broke on 3 Dec 2026 (close $52,761). This bear's
+$58,559, drawdown -53.1% from the $124,753 ATH close) and broke on 3 Dec 2026
+(close $52,761). This bear's
 first leg was shallow and came ~9 months after the ATH, so the 200-day average
 had already deflated and turned; a +48% relief rally cleared 1.15x. No earlier
 bear had that shape. Record is now 4 right, 1 wrong (HISTORY below).
