@@ -92,7 +92,8 @@ def pi_cycle_bottom() -> dict:
         "value": ratio,
         "status": (f"150d MA ${sma_150:,.0f} vs threshold (471d × 0.745) ${threshold:,.0f}  "
                    f"ratio {ratio:.3f}  {'CROSSED' if crossed else 'not crossed'}"),
-        "rationale": "Phillip Swift's Pi Cycle Bottom — called cycle 1/2/3 bottoms within 3 days.",
+        "rationale": ("Phillip Swift's Pi Cycle Bottom. On daily closes it fired on the 2015 low day, "
+                      "12 days after the 2018 low, and ~3 months before the Nov-2022 low."),
     }
 
 
@@ -214,7 +215,8 @@ def mayer_multiple_low() -> dict:
         "met": bool(met),
         "value": mayer,
         "status": f"Mayer Multiple {mayer:.2f}  ({'BOTTOM ZONE' if met else 'normal'})  threshold < 0.6",
-        "rationale": "Trace Mayer's price/200dMA — every cycle bottom occurred when Mayer < 0.6.",
+        "rationale": ("Trace Mayer's price/200dMA. Below 0.6 at the 2015 (0.40) and 2018 (0.51) lows; "
+                      "the Nov-2022 low printed ~0.67-0.71 (its sub-0.6 reading came in June 2022)."),
     }
 
 
@@ -449,7 +451,9 @@ def realized_cap_deep_drawdown() -> dict:
             "met": bool(met),
             "value": dd_now,
             "status": f"Realized Cap drawdown {dd_now:+.1f}%  ({'BOTTOM BAND' if met else 'normal'})  threshold < -15%",
-            "rationale": "Glassnode: Realized Cap drawdown < -15% has marked every cycle bottom since 2013.",
+            "rationale": ("Realized-cap drawdown (market cap / MVRV): -9.6% at the 2015 low (never past -13.4%), "
+                          "-12.5% at the 2018 low (-17% three months later), -16.8% at the Nov-2022 low. "
+                          "Confirms after the low more than it times it."),
         }
     except Exception:
         return {"met": False, "status": "data unavailable"}
