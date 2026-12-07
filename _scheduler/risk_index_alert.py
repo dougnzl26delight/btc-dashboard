@@ -298,7 +298,7 @@ def _diff(prev: dict, curr: dict) -> list[str]:
         flag = "**" if dir_ == "ESCALATED" else "  "
         qpct = curr.get("qqq_pct_to_gap", 0) or 0
         out.append(f"{flag} QQQ Olson tier {dir_}: {p_qqq} -> {c_qqq} "
-                    f"(QQQ ${curr.get('qqq_close', 0):,.0f}, "
+                    f"(QQQ ${curr.get('qqq_close') or 0:,.0f}, "   # key present as None crashed 3 runs 29 Nov
                     f"{qpct:+.1f}% to 589 gap)")
 
     # Rotation trigger status (ARMED -> WARMING -> FIRED)
@@ -381,8 +381,7 @@ def _send_big_rotation_email():
         s = evaluate_rotation_trigger()
         body = action_email_body(s)
         subject = "!!! ROTATION TRIGGER FIRED — EXECUTE EQUITY -> BTC TODAY !!!"
-        alert(body, level="warning", subject=subject, email=True)
-        return True
+        return bool(alert(body, level="warning", subject=subject, email=True))   # True = delivered
     except Exception as e:
         return False
 
@@ -429,9 +428,8 @@ def _send_warming_email(curr: dict) -> bool:
             "Open dashboard for the full breakdown:",
             "  Remote: https://btcdelight.com",
         ])
-        alert(body, level="warning", email=True,
-              subject="[WARMING 1/4] First equity-stress signal tripped — NOT execute yet")
-        return True
+        return bool(alert(body, level="warning", email=True,
+                          subject="[WARMING 1/4] First equity-stress signal tripped — NOT execute yet"))
     except Exception:
         return False
 
@@ -451,8 +449,11 @@ def main():
     _rs, _flip = _rot_step(_rs_prev, curr.get("rotation_trigger_status"))
     _due = _rot_email_due(_rs, _flip, datetime.now(timezone.utc).timestamp())
     if _due:
+        from ops.alerts import _mail_muted
         _ok = _send_big_rotation_email() if _due == "FIRED" else _send_warming_email(curr)
-        if _ok:
+        # Muted (C:\dev\mailer_mute.json, Dave's choice) counts as handled - it is in
+        # ops/muted_emails.log - so a mute can't turn into an hourly re-send loop.
+        if _ok or _mail_muted():
             _rs.setdefault("sent", {})[_due] = datetime.now(timezone.utc).timestamp()
         else:
             # Not delivered: keep the flip pending so the next run retries.
@@ -586,9 +587,17 @@ def main():
     # Save new baseline AFTER constructing message (so an email failure
     # doesn't lose the prev state and re-fire next run)
     try:
-        from ops.alerts import alert
+        from ops.alerts import alert, _mail_muted
         level = "warning" if severity in ("URGENT", "HIGH") else "info"
-        alert(body, level=level, subject=subject, email=True)
+        ok = alert(body, level=level, subject=subject, email=True)
+        # 2026-12-07: this used to log "email_sent" whatever happened - 7 of them
+        # 3-7 Dec while every one went to ops/muted_emails.log. Now the log says
+        # which, and a real send failure (not a mute) retries next hour.
+        muted = (not ok) and _mail_muted()
+        if not ok and not muted:
+            print(json.dumps({"status": "email_failed", "severity": severity,
+                              "n_diffs": len(diffs), "retry": "next run"}))
+            return
         # Save the CONFIRMED values as "last emailed": an unconfirmed flicker in
         # curr must not become the baseline the next diff is measured from.
         _save(confirmed)
@@ -597,7 +606,7 @@ def main():
             VERDICT_STATE_FILE.write_text(json.dumps(_vs, indent=2, default=str))
         except Exception:
             pass
-        print(json.dumps({"status": "email_sent", "severity": severity,
+        print(json.dumps({"status": "email_sent" if ok else "email_muted", "severity": severity,
                             "n_diffs": len(diffs)}))
     except Exception as e:
         # Don't save state on email failure -- retry next hour

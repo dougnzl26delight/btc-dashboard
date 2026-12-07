@@ -83,6 +83,15 @@ def _md_dollars(text) -> str:
     return str(text or "").replace("$", "\\$")
 
 
+def _fmt_day(iso) -> str:
+    """'2026-12-03' -> '3 Dec' (this year) or '3 Dec 2025'; '' if unparseable."""
+    try:
+        d = datetime.strptime(str(iso)[:10], "%Y-%m-%d").date()
+    except Exception:
+        return ""
+    return f"{d.day} {d:%b}" if d.year == datetime.now(timezone.utc).year else f"{d.day} {d:%b %Y}"
+
+
 def _render_cycle_timing(ctt) -> None:
     """The cycle timing panel (core/cycle_timing_table.py, schema 2): every cycle's
     halving -> top -> bottom -> next halving, plus the bottom window each rule
@@ -1876,9 +1885,23 @@ with _today_hero:   # hero banner (verdict + cycle) - renders FIRST on Today
                 f"(fails below that low). Old timing model: "
                 f"{pos['projected_bottom_date'].strftime('%b %Y')} at ~$44-60k. ")
         else:
+            # 2026-12-07: read "Bottom (base case) ~-61d" once the date passed.
+            _when = (f"~<b style='color:#ccc;'>{days_to_bot}d</b> away" if days_to_bot > 0
+                     else f"passed <b style='color:#ccc;'>{abs(days_to_bot)}d</b> ago")
+            _broke = ""
+            if _bsh.get("status") == "FAILED" and _bsh.get("low"):
+                _fl = (_bsh.get("failures") or [{}])[-1]
+                _fon = _fmt_day(_fl.get("broken_on"))
+                try:
+                    _flm = datetime.strptime(str(_fl.get("low_date"))[:10], "%Y-%m-%d").strftime("%B") + " "
+                except Exception:
+                    _flm = ""
+                _broke = (f"{_flm}low broke{(' ' + _fon) if _fon else ''}; lowest close "
+                          f"<b style='color:#ccc;'>${_bsh['low']:,.0f}</b> "
+                          f"({_bsh.get('low_date_txt') or _fmt_day(_bsh.get('low_date'))}). ")
             _bot_line = (
-                f"Bottom (base case) ~<b style='color:#ccc;'>{days_to_bot}d</b> "
-                f"({pos['projected_bottom_date'].strftime('%b %Y')}); honest window "
+                _broke
+                + f"Pattern bottom ({pos['projected_bottom_date'].strftime('%b %Y')}) {_when}; honest window "
                 f"<b style='color:#ccc;'>~mid-2026→Q1-2027</b>, band <b style='color:#ccc;'>~$44-60k</b>. ")
         st.markdown(
             f"<div style='padding:20px 26px; border-radius:10px; "
@@ -5930,6 +5953,19 @@ with tab_simple:
     _bst = _sg("bottom_status")
     _low_in = _bst.get("status") == "LOW_PROBABLY_IN" and bool(_bst.get("low"))
     _low_broke = _bst.get("status") == "FAILED"
+    # Facts for the copy in any status: the running lowest close since the ATH and
+    # when the June low broke. 2026-12-07: after the break the copy still said the
+    # bottom was "expected around $52-57k, most likely October 2026" with BTC at
+    # $47k in December - text written for a break near the band, never revisited.
+    _bst_low = float(_bst.get("low") or 0)
+    _bst_low_txt = (f"${_bst_low:,.0f} on {_bst.get('low_date_txt') or _fmt_day(_bst.get('low_date'))}"
+                    if _bst_low else "")
+    _fl0 = ((_bst.get("failures") or [{}])[-1]) if _low_broke else {}
+    _bst_broke_on = _fmt_day(_fl0.get("broken_on")) if _low_broke else ""
+    try:   # month of the low that broke ("June" today; a later re-fire could fail too)
+        _bst_broke_month = datetime.strptime(str(_fl0.get("low_date"))[:10], "%Y-%m-%d").strftime("%B") + " "
+    except Exception:
+        _bst_broke_month = ""
     if _low_in:
         _bst_ref = _p if _p > 0 else float(_bst.get("last_close") or 0)
         _bst_up = (_bst_ref / _bst["low"] - 1) * 100 if _bst_ref else _bst.get("pct_above_low", 0)
@@ -6001,11 +6037,24 @@ with tab_simple:
             + f". (The old timing model expected $52,000–$57,000 around {_ev_my}; getting there "
             f"now would take a {abs(_bst_fall[0])}–{abs(_bst_fall[1])}% fall.)")
     else:
-        _bottom_txt = (
-            ("The June 'low is in' signal has failed, so the bottom may still be ahead. "
-             if _low_broke else "")
-            + f"The big opportunity — the cycle <b>bottom</b> (the best time to buy heavily) — is "
-            f"expected around <b>$52,000–$57,000</b>, most likely <b>{_ev_my}</b>{_days_txt}.")
+        _broke_txt = ""
+        if _low_broke:
+            _broke_txt = (f"The {_bst_broke_month}'low is in' signal failed"
+                          + (f" on <b>{_bst_broke_on}</b>" if _bst_broke_on else "")
+                          + (f", and the lowest close since is <b>{_bst_low_txt}</b>" if _bst_low_txt else "")
+                          + ". ")
+        _date_ahead = bool(_days_to and _days_to > 0)
+        if _p and _p < 52_000:
+            _target_txt = ("Bitcoin is now <b>below</b> the old model's $52,000–$57,000 bottom band"
+                           + ("" if _date_ahead else f", and the model's {_ev_my} date has passed") + ".")
+        elif _p and _p <= 57_000:
+            _target_txt = "Bitcoin is <b>inside</b> the old model's $52,000–$57,000 bottom band."
+        else:
+            _target_txt = ("The big opportunity — the cycle <b>bottom</b> (the best time to buy heavily) — is "
+                           "expected around <b>$52,000–$57,000</b>"
+                           + (f", most likely <b>{_ev_my}</b>{_days_txt}." if _date_ahead
+                              else f"; the model's {_ev_my} date has passed."))
+        _bottom_txt = _broke_txt + _target_txt
     _btc_look = {"No — looks expensive": "expensive"}.get(_btc_status, _btc_status.lower())
     _hero = (
         f"Bitcoin is <b>${_p:,.0f}</b> right now and looks "
@@ -6097,9 +6146,18 @@ with tab_simple:
                 f"({_ev_my}) would need a {abs(_bst_fall[0])}–{abs(_bst_fall[1])}% fall.",
                 "#22c55e"), unsafe_allow_html=True)
         else:
-            _b_sub = "most likely " + _ev_my + (f" (~{_days_to} days)" if _days_to and _days_to > 0 else "")
-            st.markdown(_scard("🎯", "Best time to buy (the bottom)", "$52k–$57k", _b_sub, "#f0b90b"),
-                        unsafe_allow_html=True)
+            if _p and _p < 52_000:
+                _b_title, _b_stat = "The cycle bottom", "Below the old $52k–$57k band"
+                _b_sub = ((f"Lowest close so far {_bst_low_txt}. " if _bst_low_txt else "")
+                          + f"The old target band and its {_ev_my} date have been overshot.")
+            elif _p and _p <= 57_000:
+                _b_title, _b_stat = "The cycle bottom", "Inside the old $52k–$57k band"
+                _b_sub = f"Lowest close so far {_bst_low_txt}." if _bst_low_txt else ""
+            else:
+                _b_title, _b_stat = "Best time to buy (the bottom)", "$52k–$57k"
+                _b_sub = (("most likely " + _ev_my + f" (~{_days_to} days)") if (_days_to and _days_to > 0)
+                          else f"the model's {_ev_my} date has passed")
+            st.markdown(_scard("🎯", _b_title, _b_stat, _b_sub, "#f0b90b"), unsafe_allow_html=True)
     st.write("")
     _r2 = st.columns(2)
     with _r2[0]:
@@ -6151,6 +6209,19 @@ with tab_simple:
             st.caption(f"BTC is {_bst_up:+.0f}% above that low"
                        + (", with a higher low every month since" if _bst.get("every_month_higher") else "")
                        + ". " + _bst.get("why", ""))
+        elif _days_to is not None and _days_to <= 0:
+            # Past the model's date: a countdown + "100% of the way" said nothing.
+            _ctw = _sg("cycle_timing_table").get("windows") or []
+            _all_ended = bool(_ctw) and all(str(_w.get("status", "")).startswith("ended") for _w in _ctw)
+            st.markdown("**⏳ TIMING — past the model's bottom date**")
+            st.markdown(
+                f"<div style='font-size:34px; font-weight:800; color:#f0b90b; margin:6px 0 0;'>"
+                f"{f'{abs(_days_to)} days past' if _days_to < 0 else 'Due today'}</div>"
+                f"<div style='color:#aaa; font-size:13px;'>the model's most-likely bottom ({_ev_my})</div>",
+                unsafe_allow_html=True)
+            st.write("")
+            st.caption(("Every timing rule from earlier cycles has also run out — " if _all_ended else "")
+                       + "the cycle timing table below shows where this cycle sits.")
         else:
             st.markdown("**⏳ TIMING — countdown to the bottom**")
             _prog = 0.5
