@@ -19,6 +19,12 @@ that low again before the next ATH. Zero failures at every threshold tried
 (drawdown 35-55%, multiple 1.05-1.20), so the result is not a tuned threshold.
 n=4 earlier bears: strong history, not a guarantee.
 
+2026-12-07 - FIRST FAILURE: it fired on 3 Sep 2026 (close $81,272, 30-Jun low
+$58,559, drawdown -53.6%) and broke on 3 Dec 2026 (close $52,761). This bear's
+first leg was shallow and came ~9 months after the ATH, so the 200-day average
+had already deflated and turned; a +48% relief rally cleared 1.15x. No earlier
+bear had that shape. Record is now 4 right, 1 wrong (HISTORY below).
+
 Output is PURE PYTHON so the pickled panel survives numpy/pandas drift on Cloud.
 """
 from __future__ import annotations
@@ -40,6 +46,9 @@ HISTORY = [
      "fired": "2019-05-18", "gain_at_fire_pct": 125, "note": ""},
     {"bear": "2022", "low": 15787.28, "low_date": "2022-11-21",
      "fired": "2023-01-26", "gain_at_fire_pct": 46, "note": ""},
+    {"bear": "2025-26", "low": 58558.86, "low_date": "2026-06-30",
+     "fired": "2026-09-03", "gain_at_fire_pct": 39, "failed_on": "2026-12-03",
+     "note": "FAILED: closed $52,761 on 3 Dec 2026, below the low it fired on"},
 ]
 
 
@@ -213,11 +222,17 @@ def _texts(r: dict) -> dict:
         months = ("with a higher low every month since"
                   if r.get("every_month_higher") else "")
         f = r["fire"]
+        ok = [h for h in HISTORY if not h.get("failed_on")]
+        bad = [h for h in HISTORY if h.get("failed_on")]
+        record = (f"In {len(ok)} earlier bear markets ({', '.join(h['bear'] for h in ok)}) that "
+                  f"only happened after the real low — and price never closed below that low again.")
+        for h in bad:
+            record += (f" In the {h['bear']} bear it fired on {_fmt_date(h['fired'])} and failed "
+                       f"on {_fmt_date(h['failed_on'])}, when BTC closed below that low.")
         why = (f"On {_fmt_date(f['fire_date'])} it closed more than {round((SMA_MULT - 1) * 100)}% "
-               f"above a 200-day average that had been falling and has turned back up. In every "
-               f"earlier bear market in the data (2011, 2014–15, 2018, 2022) that only happened "
-               f"after the real low — and price never closed below that low again. 4 for 4: a "
-               f"small sample, not a guarantee. It fails if BTC closes below {low_s}.")
+               f"above a 200-day average that had been falling and has turned back up. {record} "
+               f"{len(ok)} right, {len(bad)} wrong: a small sample, not a guarantee. "
+               f"It fails if BTC closes below {low_s}.")
         return {
             "headline": f"Cycle low probably in: {low_s} ({low_d})",
             "short": f"probably in: {low_s} on {low_d}",

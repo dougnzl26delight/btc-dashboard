@@ -125,7 +125,13 @@ CRITERIA_DEFS = [
     # === Added 2026-06-03 from Clemente+Alden review ===
     {"id": "hashrate_drawdown", "mechanism": "hashrate", "firm_buffer": 2.0,
      "label": "Hashrate drawdown -25% or worse from 365d peak",
-     "rationale": "Miner capitulation — every prior bottom required this",
+     # 2026-12-07: the old rationale ("every prior bottom required this") was
+     # false on smoothed data. 7-day-avg hash vs its 1y peak, worst in the 120
+     # days before each low: 2015 -13%, 2018 -36%, 2022 -15%. The value here is
+     # ONE raw day, which reads <= -25% on 17% of all days since 2014. Text only.
+     "rationale": ("Miner stress. Weak timing evidence: on a 7-day average only the "
+                   "2018 low came after a -25% drop (2015 -13%, 2022 -15%), and a single "
+                   "day's reading is noisy (-25% or worse on 17% of all days since 2014)"),
      "threshold": -25.0, "comparator": "less_than"},
     {"id": "cb_premium_streak", "mechanism": "cb_premium", "firm_buffer": 3,
      "label": "Coinbase Premium negative streak 21+ days",
