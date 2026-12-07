@@ -85,8 +85,23 @@ def past_bottoms_chart() -> dict:
     # where the current line currently sits (last point)
     cur_tr = next((t for t in traces if t["name"].startswith("2026")), None)
     if cur_tr and cur_tr["y"]:
-        annos.append({"x": cur_tr["x"][-1], "y": cur_tr["y"][-1],
-                      "text": f"now {cur_tr['y'][-1] - 100:+.0f}% (no lower low yet)",
+        ys_c, xs_c = cur_tr["y"], cur_tr["x"]
+        lo = min(ys_c)
+        lo_i = ys_c.index(lo)
+        last = len(ys_c) - 1
+        # same rule as the historical lines: below 99 = a genuine lower low
+        if lo < 99 and lo_i != last:
+            annos.append({"x": xs_c[lo_i], "y": lo,
+                          "text": f"2026: lower low {lo - 100:+.0f}%",
+                          "showarrow": True, "arrowhead": 2, "arrowcolor": "#f0b90b",
+                          "font": {"color": "#f0b90b", "size": 10}, "ay": 28, "ax": 0})
+        if lo >= 99:
+            now_txt = f"now {ys_c[-1] - 100:+.0f}% (no lower low yet)"
+        elif lo_i == last:
+            now_txt = f"now {ys_c[-1] - 100:+.0f}% (new lower low)"
+        else:
+            now_txt = f"now {ys_c[-1] - 100:+.0f}%"
+        annos.append({"x": xs_c[-1], "y": ys_c[-1], "text": now_txt,
                       "showarrow": True, "arrowhead": 2, "arrowcolor": "#f0b90b",
                       "font": {"color": "#f0b90b", "size": 10}, "ay": -25, "ax": 0})
 
