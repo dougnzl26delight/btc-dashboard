@@ -1,12 +1,12 @@
 {
-  "generated_local": "2026-12-08T13:11:02.198345+13:00",
+  "generated_local": "2026-12-08T14:12:05.035476+13:00",
   "date": "2026-12-08",
   "date_friendly": "Tue 08 Dec 2026",
   "summary": "A quiet 24 hours \u2014 the key signals held steady.",
   "lines": [
-    "\u20bf Bitcoin was roughly flat over the last 24 hours, around **$47,477**."
+    "\u20bf Bitcoin **fell 1.0%** in the last 24 hours, to **$46,933**."
   ],
-  "btc_24h_pct": 0.1624472573839662,
+  "btc_24h_pct": -0.9854430379746835,
   "first": false,
   "plan": "TIME TO ACT"
 }
