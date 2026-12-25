@@ -587,7 +587,7 @@
     },
     {
       "date": "2026-12-25",
-      "price": 49568.9,
+      "price": 49703.6,
       "cheap": "cheap",
       "cycle_buy": 7,
       "cycle_total": 7,
@@ -598,7 +598,7 @@
       "qqq_tier": "CAUTION",
       "semis_tier": "BREAKDOWN",
       "plan": "TIME TO ACT",
-      "regime": "RISK_ON"
+      "regime": "LATE_CYCLE"
     }
   ]
 }
