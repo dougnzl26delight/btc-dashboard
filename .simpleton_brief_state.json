@@ -1,21 +1,6 @@
 {
   "snaps": [
     {
-      "date": "2026-11-15",
-      "price": 65519.2,
-      "cheap": "cheap",
-      "cycle_buy": 5,
-      "cycle_total": 7,
-      "bottom_n": 7,
-      "bottom_total": 16,
-      "stocks_n": 1,
-      "stocks_total": 10,
-      "qqq_tier": "CAUTION",
-      "semis_tier": "BREAKDOWN",
-      "plan": "GETTING READY",
-      "regime": "RISK_ON"
-    },
-    {
       "date": "2026-11-16",
       "price": 64490.8,
       "cheap": "cheap",
@@ -587,7 +572,22 @@
     },
     {
       "date": "2027-01-01",
-      "price": 49417.4,
+      "price": 49518.6,
+      "cheap": "cheap",
+      "cycle_buy": 5,
+      "cycle_total": 5,
+      "bottom_n": 9,
+      "bottom_total": 16,
+      "stocks_n": 0,
+      "stocks_total": 10,
+      "qqq_tier": "CAUTION",
+      "semis_tier": "BREAKDOWN",
+      "plan": "TIME TO ACT",
+      "regime": "RISK_ON"
+    },
+    {
+      "date": "2027-01-02",
+      "price": 49521.9,
       "cheap": "cheap",
       "cycle_buy": 7,
       "cycle_total": 7,
